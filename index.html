@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Računica">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#00a862">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Računica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: miran, precizan kućni knjigovođa — brojevi prvi, bez ukrasa
+   IDEA: kasa-knjiga sa dvije kolone, primio / dao, i jednim saldom na vrhu
+   PICTURE: zelena traka sa velikim saldom, ispod knjiga unosa po mjesecima
+   COLOUR and TYPE: bijela, mastilo #0b0b10, signal zelena #00a862, magla #eafaf2, narandžasta za "dao"; Space Grotesk + Inter
+   LAYOUT: telefon: saldo, ukupno, lista; iPad: saldo i ukupno lijevo, lista desno */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eaf3ee);--mute:light-dark(#5b6168,#9db0a6);
+--line:light-dark(#e6e8ea,#1d2e25);--card:light-dark(#f6f8f7,#0d1d15);--mist:light-dark(#eafaf2,#0f2a1d);
+--green:#00a862;--band:light-dark(#00a862,#0b5c3a);--onband:#ffffff;--in:light-dark(#00804b,#3fd391);--out:light-dark(#c8471d,#ff8a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 12px) max(5vw,16px) 12px;background:var(--band);color:var(--onband)}
+.top h1{margin:0 auto 0 0;font-size:20px;letter-spacing:-.01em}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:36px;padding:6px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;font-weight:600;font-size:14px}
+.top .chip{color:var(--onband);border-color:rgba(255,255,255,.55)}
+.top .chip[aria-pressed=true]{background:#fff;color:#0b5c3a;border-color:#fff}
+.hero{background:var(--band);color:var(--onband);padding:8px max(5vw,16px) 28px}
+.hero .who{font-size:15px;opacity:.9;margin:0}
+.hero .big{font-size:clamp(44px,12vw,72px);line-height:1.02;margin:4px 0 6px;font-family:"Space Grotesk",sans-serif;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.hero .state{font-size:18px;font-weight:600;margin:0 0 14px}
+.split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:800px}
+.split .all{background:rgba(255,255,255,.26)}
+@media(max-width:600px){.split{grid-template-columns:1fr 1fr}.split .all{grid-column:1/-1}}
+.split div{background:rgba(255,255,255,.14);border-radius:14px;padding:10px 14px}
+.split small{display:block;font-size:13px;opacity:.85}
+.split b{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:500;white-space:nowrap}
+main{display:grid;gap:28px;padding:24px max(5vw,16px) calc(env(safe-area-inset-bottom) + 110px);max-width:1240px;margin:0 auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
+h2{font-size:20px;margin:0 0 12px}
+.tot{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.tot li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
+.tot .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.tot .bar i{display:block;height:100%;border-radius:4px}
+.tot .grp{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:6px}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.tools{display:grid;gap:10px;margin-bottom:8px}
+.search{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px}
+.search:focus,.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--green);outline-offset:1px}
+.filt{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.filt .chip{flex:none;color:var(--mute);border-color:var(--line)}
+.filt .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.month{display:flex;justify-content:space-between;align-items:baseline;padding:18px 2px 6px;border-bottom:2px solid var(--ink);font-weight:600}
+.month span{font-size:14px;color:var(--mute);font-weight:500}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;text-align:left;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;min-height:60px}
+.row:active{background:var(--card)}
+.row .d{font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1;text-align:center}
+.row .d small{display:block;font-size:11px;color:var(--mute);font-family:Inter,sans-serif;margin-top:3px}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .k{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .amt{font-family:"Space Grotesk",sans-serif;font-size:18px}
+.in{color:var(--in)}.out{color:var(--out)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);background:var(--card);border-radius:16px;margin-top:12px}
+.btn{min-height:48px;padding:10px 20px;border-radius:14px;border:0;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.del{background:transparent;color:var(--out);border:1.5px solid currentColor}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.fab{position:fixed;right:max(5vw,16px);bottom:calc(env(safe-area-inset-bottom) + 20px);height:60px;padding:0 24px 0 20px;border-radius:30px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px;z-index:5}
+.fab b{font-size:28px;font-weight:400;line-height:1}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10;padding-top:calc(env(safe-area-inset-top) + 16px)}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:0 20px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet h2{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 0 8px;padding:16px 0 10px}
+@media(min-width:600px){.ov{align-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}.sheet{border-radius:22px;padding-bottom:20px}}
+@media(prefers-reduced-motion:no-preference){.ov.on .sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
+.sheet h2{display:flex;justify-content:space-between;align-items:center}
+.x{width:44px;height:44px;border-radius:22px;border:0;background:var(--card);font-size:22px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.types p{grid-column:1/-1;margin:6px 0 0;font-size:13px;color:var(--mute)}
+.ty{min-height:52px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;font-size:14px;font-weight:600}
+.ty[aria-pressed=true].i{border-color:var(--in);background:var(--mist);color:var(--in)}
+.ty[aria-pressed=true].o{border-color:var(--out);color:var(--out);background:light-dark(#fff1ea,#2a140b)}
+.f{display:grid;gap:12px}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.f input,.f select,.f textarea{min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:16px;width:100%}
+.f .amtin{font-family:"Space Grotesk",sans-serif;font-size:28px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two>label{min-width:0;overflow:hidden}
+.f input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:48px;line-height:26px;text-align:left}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.f select{height:48px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.three{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px!important;min-height:44px}
+.chk input{width:24px;min-height:24px;height:24px;accent-color:var(--green)}
+.hint{font-size:13px;color:var(--mute);margin:-4px 0 0}
+.acts{display:flex;gap:10px;margin-top:6px}.acts .btn:last-child{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:14px;display:none;align-items:center;gap:12px;z-index:20;max-width:92vw;font-size:15px}
+.toast.on{display:flex}
+.toast button{border:0;background:transparent;color:var(--green);font-weight:700;min-height:40px;padding:0 8px}
+.note{font-size:13px;color:var(--mute)}
+.gate{position:fixed;inset:0;z-index:40;background:var(--band);color:#fff;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
+.gate.on{display:flex}
+.gate .card{width:100%;max-width:420px;background:var(--bg);color:var(--ink);border-radius:22px;padding:24px;display:grid;gap:12px}
+.gate h2{font-size:26px;margin:0}
+.gate .logo{width:64px;height:64px;border-radius:16px}
+.gate textarea{min-height:150px;font:14px/1.4 ui-monospace,Menlo,monospace}
+.err{color:var(--out);font-size:14px;margin:0;min-height:1em}
+.lnk{background:none;border:0;color:var(--in);font-weight:600;min-height:44px;padding:0;text-align:left}
+.gear{width:44px;height:44px;border-radius:22px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-size:20px}
+.pay{margin-top:14px;min-height:48px;padding:10px 20px;border-radius:14px;border:0;background:#fff;color:#0b5c3a;font-weight:700}
+.pctw{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.pctrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pctrow input{width:96px!important;flex:none}
+.pctrow .chip{color:var(--ink);border-color:var(--line)}
+.pctrow .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fill{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px dashed var(--out);background:transparent;color:var(--out);font-weight:600;text-align:left}
+.sum{font-size:15px;line-height:1.45}.sum b{font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top"><h1>Računica</h1><div class="chips" id="people"></div><button class="chip" id="addP" type="button">+ osoba</button><button class="gear" id="gear" type="button" aria-label="Podešavanja">⚙︎</button></header>
+<section class="hero" aria-live="polite">
+  <p class="who" id="who">Učitavam podatke…</p>
+  <div class="big" id="big">—</div>
+  <p class="state" id="state">&nbsp;</p>
+  <div class="split"><div><small>Primio si (keš, firma, Revolut, ostalo)</small><b id="sumIn">—</b></div><div><small>Dao si (sa firme, keš, za njega)</small><b id="sumOut">—</b></div><div class="all"><small>Ukupno razmijenjeno među vama</small><b id="sumAll">—</b></div></div>
+  <button class="pay" id="payBtn" type="button" style="display:none">Isplati preostalo</button>
+</section>
+<main>
+  <aside class="side">
+    <h2>Ukupno po vrsti</h2>
+    <ul class="tot" id="tot"></ul>
+    <div class="links"><button class="btn ghost" id="exp" type="button">Izvezi CSV</button><button class="btn ghost" id="cpy" type="button">Kopiraj kao tabelu</button></div>
+    <p class="note" id="note">Saldo = sve što si dao − sve što si primio.</p>
+  </aside>
+  <section>
+    <h2>Unosi</h2>
+    <div class="tools">
+      <input class="search" id="q" type="search" placeholder="Traži opis, napomenu ili iznos" autocomplete="off">
+      <div class="filt" id="filt"></div>
+    </div>
+    <div id="list"></div>
+  </section>
+</main>
+<button class="fab" id="fab" type="button"><b>+</b> Novi unos</button>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <form class="sheet" id="form" novalidate>
+    <h2><span id="sh">Novi unos</span><button class="x" type="button" id="close" aria-label="Zatvori">×</button></h2>
+    <div class="types" id="types"></div>
+    <div class="f">
+      <label>Iznos (€)<input class="amtin" id="fa" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label class="chk" id="tenW"><input type="checkbox" id="ften"> Skini 10% (firma zadržava)</label>
+      <p class="hint" id="tenH"></p>
+      <label id="mW">Način primanja<input id="fm" placeholder="npr. PayPal, kartica, preko druga" autocomplete="off" list="msugg"></label>
+      <datalist id="msugg"></datalist>
+      <div class="pctw" id="pctW">
+        <button class="fill" type="button" id="fill"></button>
+        <label>Doplata na iznos (%)<span class="pctrow"><input id="fpct" inputmode="decimal" placeholder="0" autocomplete="off"><button class="chip" type="button" data-pc="0">0%</button><button class="chip" type="button" data-pc="10">10%</button><button class="chip" type="button" data-pc="21">21%</button></span></label>
+        <label class="chk"><input type="checkbox" id="fzi"> Doplata ulazi u saldo (vraća mi se)</label>
+        <div class="sum" id="pctH"></div>
+      </div>
+      <div class="two"><label>Datum<input type="date" id="fd"></label><label>Osoba<select id="fp"></select></label></div>
+      <label>Opis<input id="fn" placeholder="npr. NELT MNE, Carinski dug, Keš" autocomplete="off" list="sugg"></label>
+      <datalist id="sugg"></datalist>
+      <label>Napomena<input id="fx" placeholder="neobavezno" autocomplete="off"></label>
+      <div class="acts"><button class="btn del" type="button" id="del">Obriši</button><button class="btn" type="submit" id="save">Sačuvaj</button></div>
+    </div>
+  </form>
+</div>
+<div class="ov" id="ovP" role="dialog" aria-modal="true" aria-labelledby="shP">
+  <form class="sheet" id="formP" novalidate>
+    <h2><span id="shP">Nova osoba</span><button class="x" type="button" id="closeP" aria-label="Zatvori">×</button></h2>
+    <div class="f"><label>Ime<input id="pn" autocomplete="off" placeholder="npr. Milica"></label>
+    <p class="hint">Padeži se popune sami. Provjeri ih i ispravi ako treba.</p>
+    <div class="three"><label>Kome? (duguješ…)<input id="pdat" autocomplete="off" placeholder="Milici"></label><label>S kim? (stanje sa…)<input id="pins" autocomplete="off" placeholder="Milicom"></label><label>Za koga? (platio za…)<input id="pacc" autocomplete="off" placeholder="Milicu"></label></div>
+    <label>Uobičajena doplata pri isplati (%)<input id="ppct" inputmode="decimal" placeholder="npr. 21" autocomplete="off"></label>
+    <div class="acts"><button class="btn" type="submit" id="psave">Dodaj</button></div></div>
+  </form>
+</div>
+<div class="ov" id="ovS" role="dialog" aria-modal="true" aria-labelledby="shS">
+  <div class="sheet">
+    <h2><span id="shS">Podešavanja</span><button class="x" type="button" id="closeS" aria-label="Zatvori">×</button></h2>
+    <div class="f">
+      <p class="note" id="who2"></p>
+      <label>Uvoz: zalijepi rezervnu kopiju (iz stare aplikacije dugme „Kopiraj rezervnu kopiju”)<textarea id="impTxt" rows="4" placeholder='{"people":[…],"tx":[…]}'></textarea></label>
+      <button class="btn ghost" type="button" id="impBtn">Uvezi zalijepljeno</button>
+      <p class="hint">Uvoz ne pravi duplikate: isti unosi se samo prepišu.</p>
+      <button class="btn ghost" type="button" id="bak">Preuzmi rezervnu kopiju (JSON)</button>
+      <button class="btn del" type="button" id="logout">Odjavi se</button>
+      <button class="lnk" type="button" id="resetCfg">Promijeni Firebase podešavanja na ovom uređaju</button>
+    </div>
+  </div>
+</div>
+<div class="gate" id="setup"><div class="card">
+  <img class="logo" src="apple-touch-icon.png" alt="">
+  <h2>Poveži bazu</h2>
+  <p class="note">Zalijepi <b>firebaseConfig</b> iz Firebase konzole (Project settings → Your apps). Ovo se radi samo jednom na svakom uređaju.</p>
+  <textarea id="cfgTxt" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, … };"></textarea>
+  <p class="err" id="cfgErr"></p>
+  <button class="btn" type="button" id="cfgSave">Sačuvaj</button>
+</div></div>
+<div class="gate" id="auth"><form class="card" id="authF" novalidate>
+  <img class="logo" src="apple-touch-icon.png" alt="">
+  <h2>Računica</h2>
+  <div class="f">
+    <label>E-mail<input id="ae" type="email" autocomplete="username" inputmode="email"></label>
+    <label>Lozinka<input id="ap" type="password" autocomplete="current-password"></label>
+  </div>
+  <p class="err" id="aErr"></p>
+  <button class="btn" type="submit" id="aIn">Prijavi se</button>
+  <button class="btn ghost" type="button" id="aNew">Napravi nalog (prvi put)</button>
+  <button class="lnk" type="button" id="aForgot">Zaboravio si lozinku?</button>
+  <button class="lnk" type="button" id="manCfg" style="color:var(--mute);font-weight:500">Ručno unesi Firebase podešavanja</button>
+</form></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button type="button" id="tbtn">Poništi</button></div>
+
+<script>
+{
+const T={B:{l:'Uzeo keš',g:'i'},C:{l:'Uplata na firmu (Baleva)',g:'i'},D:{l:'Uplata na Revolut',g:'i'},G:{l:'Ostalo',g:'i'},E:{l:'Plaćeno sa firme',g:'o'},F:{l:'Dao / platio za njega',g:'o'}};
+const ORDER=['B','C','D','G','E','F'];
+const MON=['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=n=>nf.format(n)+' €';
+const r2=n=>Math.round(n*100)/100;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const parseAmt=s=>{s=String(s).trim().replace(/\s|€/g,'');if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.')}const n=parseFloat(s);return isFinite(n)?n:NaN};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null,tx=[],people=[],cur=ls.get('rc.p')||'',typeF='all',q='',editId=null,selT='F',lastDel=null,toastT=null,txOk=false;
+
+function personName(id){const p=people.find(x=>x.id===id);return p?p.name:id}
+const SOFT=/(j|c|č|ć|š|ž|đ|lj|nj|dž)$/i;
+function decl(n){n=n.trim();if(!n)return{dat:'',ins:'',acc:''};
+  if(/a$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'i',ins:s+'om',acc:s+'u'}}
+  if(/[oe]$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'u',ins:s+'om',acc:s+'a'}}
+  if(/[iu]$/i.test(n))return{dat:n+'ju',ins:n+'jem',acc:n+'ja'};
+  return{dat:n+'u',ins:n+(SOFT.test(n)?'em':'om'),acc:n+'a'}}
+function pf(id,f){const p=people.find(x=>x.id===id);if(!p)return id;return p[f]||decl(p.name)[f]||p.name}
+function owe(pid){let v=0;for(const t of tx)if(t.p===pid)v+=T[t.t].g==='o'?t.a:-t.a;return r2(-v)}
+function pctOf(pid){const p=people.find(x=>x.id===pid);return p&&Number(p.pct)>0?Number(p.pct):0}
+const lab=k=>k==='F'&&people.length?'Dato / plaćeno za '+pf(cur,'acc'):T[k].l;
+function mine(){return tx.filter(t=>t.p===cur)}
+
+function renderPeople(){
+  if(!people.length){$('people').innerHTML='';return}
+  if(!people.some(p=>p.id===cur))cur=people[0].id;
+  $('people').innerHTML=people.map(p=>`<button class="chip" type="button" data-p="${esc(p.id)}" aria-pressed="${p.id===cur}">${esc(p.name)}</button>`).join('');
+  $('fp').innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+}
+function renderHero(){
+  const m=mine();let i=0,o=0;const s={B:0,C:0,D:0,G:0,E:0,F:0};
+  for(const t of m){s[t.t]+=t.a;if(T[t.t].g==='i')i+=t.a;else o+=t.a}
+  const bal=r2(o-i),nm=personName(cur)||'—';
+  $('who').textContent=people.length?'Stanje sa '+pf(cur,'ins'):(txOk?'Dodaj osobu da počneš':'Učitavam podatke…');
+  $('big').textContent=people.length?eur(Math.abs(bal)):'—';
+  $('state').textContent=!people.length?' ':bal<0?'Ti duguješ '+pf(cur,'dat'):bal>0?nm+' duguje tebi':'Izmireno — niko nikom ne duguje';
+  $('sumIn').textContent=eur(i);$('sumOut').textContent=eur(o);
+  const zAll=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
+  $('sumAll').textContent=eur(r2(i+o+zAll));
+  const pc=pctOf(cur);$('payBtn').style.display=people.length&&bal<0?'':'none';
+  $('payBtn').textContent='Isplati preostalo'+(pc?' + '+nf.format(pc).replace(/,00$/,'')+'%':'');
+  const zx=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
+  const mx=Math.max(1,...ORDER.map(k=>s[k]));
+  const row=k=>`<li><span>${esc(lab(k))}</span><span class="amt num">${eur(s[k])}</span><span class="bar"><i style="width:${(s[k]/mx*100).toFixed(1)}%;background:var(--${T[k].g==='i'?'in':'out'})"></i></span></li>`;
+  $('tot').innerHTML='<li class="grp">Primio si</li>'+['B','C','D','G'].map(row).join('')+'<li class="grp">Dao si</li>'+['E','F'].map(row).join('')+(zx?`<li class="grp">Doplate koje ne ulaze u saldo</li><li><span>Ukupno doplaćeno</span><span class="amt num">${eur(zx)}</span></li>`:'');
+  const names=[...new Set(m.map(t=>t.n).filter(Boolean))].slice(0,200);
+  $('msugg').innerHTML=[...new Set(tx.map(t=>t.m).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
+  $('sugg').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
+}
+function renderFilt(){
+  const opts=[['all','Sve'],['i','Primio'],['o','Dao'],...ORDER.map(k=>[k,lab(k)])];
+  $('filt').innerHTML=opts.map(([k,l])=>`<button class="chip" type="button" data-f="${k}" aria-pressed="${typeF===k}">${esc(l)}</button>`).join('');
+}
+function renderList(){
+  const ql=q.trim().toLowerCase();
+  let m=mine().filter(t=>typeF==='all'||t.t===typeF||T[t.t].g===typeF);
+  if(ql)m=m.filter(t=>(t.n+' '+t.x+' '+nf.format(t.a)+' '+t.a+' '+lab(t.t)+' '+t.m).toLowerCase().includes(ql));
+  m.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.c||0)-(a.c||0));
+  if(!m.length){$('list').innerHTML=`<div class="empty">${!txOk?'Učitavam…':mine().length?'Nema unosa za ovu pretragu.':'Još nema unosa. Dodaj prvi dugmetom „Novi unos”.'}</div>`;return}
+  const g=new Map();for(const t of m){const k=t.d.slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(t)}
+  let h='';
+  for(const [k,arr] of g){
+    const net=r2(arr.reduce((s,t)=>s+(T[t.t].g==='o'?t.a:-t.a),0));
+    h+=`<div class="month">${MON[+k.slice(5)-1]} ${k.slice(0,4)}<span>saldo mjeseca ${net>0?'+':net<0?'−':''}${eur(Math.abs(net))}</span></div>`;
+    h+=arr.map(t=>{const o=T[t.t].g==='o';const dd=+t.d.slice(8);return `<button class="row" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||lab(t.t))}</span><span class="k" style="display:block">${esc(lab(t.t)+(t.m?': '+t.m:''))}${t.k?' · +'+esc(nf.format(t.k).replace(/,00$/,''))+'% ('+eur(t.z)+'), uplaćeno '+eur(t.b+t.z):''}${t.x?' · '+esc(t.x):''}</span></span><span class="amt ${o?'out':'in'}">${o?'−':'+'}${eur(t.a)}</span></button>`}).join('');
+  }
+  $('list').innerHTML=h;
+}
+function render(){renderPeople();renderHero();renderFilt();renderList()}
+
+function toast(msg,undo){
+  $('tmsg').textContent=msg;$('tbtn').style.display=undo?'':'none';$('toast').classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:3500);
+}
+function renderTypes(){
+  $('types').innerHTML='<p>Primio si</p>'+['B','C','D','G'].map(k=>`<button type="button" class="ty i" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k))}</button>`).join('')+'<p>Dao si</p>'+['E','F'].map(k=>`<button type="button" class="ty o" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k))}</button>`).join('');
+  $('tenW').style.display=selT==='C'?'':'none';tenHint();
+  $('mW').style.display=selT==='G'?'':'none';
+  $('pctW').style.display=T[selT].g==='o'?'':'none';pctHint();
+}
+function tenHint(){
+  const a=parseAmt($('fa').value);
+  $('tenH').textContent=(selT==='C'&&$('ften').checked&&a>0)?`Upisaće se ${eur(r2(a*0.9))} (od ${eur(a)})`:'';
+  $('tenH').style.display=$('tenH').textContent?'':'none';
+}
+function pctHint(){
+  const pid=$('fp').value||cur,ow=owe(pid),pc=parseAmt($('fpct').value)||0,a=parseAmt($('fa').value);
+  $('fill').style.display=ow>0?'':'none';$('fill').textContent='Upiši preostali dug: '+eur(ow);
+  for(const b of document.querySelectorAll('[data-pc]'))b.setAttribute('aria-pressed',String(+b.dataset.pc===pc));
+  $('fzi').parentElement.style.display=pc>0?'':'none';
+  if(!(pc>0)||!(a>0)){$('pctH').textContent='';$('pctH').style.display='none';return}
+  const z=r2(a*pc/100),tot=r2(a+z),inS=$('fzi').checked?tot:r2(a);
+  $('pctH').style.display='';
+  $('pctH').innerHTML=`Uplaćuješ ukupno <b>${eur(tot)}</b><br>${eur(r2(a))} + ${esc(nf.format(pc).replace(/,00$/,''))}% (${eur(z)}). U saldo ide ${eur(inS)}.`;
+}
+function openForm(t,pre){
+  editId=t?t.id:null;selT=t?t.t:(ls.get('rc.t')||'F');if(!T[selT])selT='F';
+  $('sh').textContent=t?'Izmijeni unos':'Novi unos';
+  if(pre&&pre.t)selT=pre.t;
+  $('fa').value=t?nf.format(t.k?t.b:t.a):pre&&pre.a?nf.format(pre.a):'';
+  $('fpct').value=t?(t.k?nf.format(t.k).replace(/,00$/,''):''):(pctOf(cur)?String(pctOf(cur)).replace('.',','):'');
+  $('fzi').checked=!!(t&&t.zi);$('fm').value=t?t.m:'';$('fd').value=t?t.d:today();$('fn').value=t?t.n:'';$('fx').value=t?t.x:'';
+  $('fp').value=t?t.p:cur;$('ften').checked=false;$('del').style.display=t?'':'none';
+  renderTypes();$('ov').classList.add('on');if(!t)setTimeout(()=>$('fa').focus(),60);
+}
+const closeForm=()=>$('ov').classList.remove('on');
+
+async function save(e){
+  e.preventDefault();
+  let a=parseAmt($('fa').value);
+  if(!(a>0)){toast('Upiši iznos veći od nule');$('fa').focus();return}
+  let x=$('fx').value.trim();
+  if(selT==='C'&&$('ften').checked){x=(x?x+' · ':'')+'Skinuto 10% (od '+nf.format(a)+')';a=a*0.9}
+  const d=$('fd').value||today();
+  const prev=editId?tx.find(t=>t.id===editId):null;
+  const body={d,p:$('fp').value||cur,t:selT,a:r2(a),n:$('fn').value.trim(),x,c:prev&&prev.c?prev.c:Date.now()};
+  if(selT==='G'){const mm=$('fm').value.trim();if(!mm){toast('Upiši način primanja');$('fm').focus();return}body.m=mm}
+  const pc=parseAmt($('fpct').value)||0;
+  if(T[selT].g==='o'&&pc>0){const z=r2(a*pc/100);Object.assign(body,{b:r2(a),k:pc,z,zi:$('fzi').checked,a:$('fzi').checked?r2(a+z):r2(a)})}
+  if(!db){toast('Nema veze sa bazom — unos nije sačuvan');return}
+  $('save').disabled=true;
+  try{const ref=editId?db.collection('tx').doc(editId):db.collection('tx').doc();await ref.set(body);ls.set('rc.t',selT);closeForm();toast(editId?'Izmijenjeno':'Sačuvano')}
+  catch(err){toast(err&&err.code==='quota_exceeded'?'Baza je puna':'Čuvanje nije uspjelo, pokušaj ponovo')}
+  finally{$('save').disabled=false}
+}
+async function del(){
+  if(!editId||!db)return;const t=tx.find(x=>x.id===editId);if(!t)return;
+  const {id,...body}=t;
+  try{await db.collection('tx').doc(id).delete();lastDel={id,body};closeForm();toast('Unos obrisan',true)}catch(e){toast('Brisanje nije uspjelo')}
+}
+async function undo(){
+  if(!lastDel||!db)return;const l=lastDel;lastDel=null;$('toast').classList.remove('on');
+  try{await db.collection('tx').doc(l.id).set(l.body);toast('Vraćeno')}catch(e){toast('Vraćanje nije uspjelo')}
+}
+function csv(sep){
+  const m=mine().slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.c||0)-(b.c||0));
+  const q2=s=>/[";\t\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;
+  const head=['Datum','Uzeto keš','Uplaćeno na Baleva','Uplaćeno na Revolut','Primljeno ostalo','Uplaćeno sa Baleva','Uplaćeno za njega','Opis','Napomena','Doplata %','Doplata €','Ukupno uplaćeno','Način primanja'];
+  const lines=[head.join(sep)];
+  for(const t of m){const cols=ORDER.map(k=>k===t.t?nf.format(t.a).replace(/\./g,''):'');const [y,mo,dd]=t.d.split('-');lines.push([dd+'.'+mo+'.'+y,...cols,q2(t.n),q2(t.x),t.k?nf.format(t.k).replace(/\./g,''):'',t.k?nf.format(t.z).replace(/\./g,''):'',t.k?nf.format(t.b+t.z).replace(/\./g,''):'',q2(t.m)].join(sep))}
+  return lines.join('\n');
+}
+function dlFile(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function exportCsv(){
+  try{dlFile('racunica-'+(personName(cur)||'export')+'-'+today()+'.csv','\ufeff'+csv(';'),'text/csv;charset=utf-8')}
+  catch(e){toast('Preuzimanje nije uspjelo — koristi „Kopiraj kao tabelu”')}
+}
+async function copyTab(){
+  try{await navigator.clipboard.writeText(csv('\t'));toast('Kopirano — zalijepi u Excel ili Numbers')}catch(e){toast('Kopiranje nije uspjelo')}
+}
+let editP=null;
+function openP(p){
+  editP=p||null;$('shP').textContent=p?'Uredi osobu':'Nova osoba';$('psave').textContent=p?'Sačuvaj':'Dodaj';
+  $('pn').value=p?p.name:'';const d=p?{dat:pf(p.id,'dat'),ins:pf(p.id,'ins'),acc:pf(p.id,'acc')}:{dat:'',ins:'',acc:''};
+  for(const f of ['dat','ins','acc']){const el=$('p'+f);el.value=d[f];el.dataset.touched=p?'1':''}
+  $('ppct').value=p&&Number(p.pct)>0?String(p.pct).replace('.',','):'';
+  $('ovP').classList.add('on');if(!p)setTimeout(()=>$('pn').focus(),60);
+}
+async function addPerson(e){
+  e.preventDefault();const n=$('pn').value.trim();if(!n||!db)return;
+  const d=decl(n),body={name:n,dat:$('pdat').value.trim()||d.dat,ins:$('pins').value.trim()||d.ins,acc:$('pacc').value.trim()||d.acc};
+  let id=editP?editP.id:null;
+  if(!id){id=n.toLowerCase().replace(/đ/g,'dj').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'osoba';while(people.some(p=>p.id===id))id+='-2'}
+  body.o=editP?(editP.o??0):people.length;
+  const pp=parseAmt($('ppct').value);body.pct=pp>0?pp:0;
+  try{await db.collection('people').doc(id).set(body);cur=id;ls.set('rc.p',id);$('ovP').classList.remove('on');toast(editP?'Sačuvano':'Dodato: '+n)}catch(err){toast('Čuvanje nije uspjelo')}
+}
+
+$('people').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;if(b.dataset.p===cur){openP(people.find(p=>p.id===cur));return}cur=b.dataset.p;ls.set('rc.p',cur);render()});
+$('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;typeF=b.dataset.f;renderFilt();renderList()});
+$('q').addEventListener('input',e=>{q=e.target.value;renderList()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const t=tx.find(x=>x.id===b.dataset.id);if(t)openForm(t)});
+$('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;selT=b.dataset.t;renderTypes()});
+$('fa').addEventListener('input',()=>{tenHint();pctHint()});
+$('fpct').addEventListener('input',pctHint);$('fzi').addEventListener('change',pctHint);$('fp').addEventListener('change',pctHint);
+$('pctW').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){$('fpct').value=b.dataset.pc==='0'?'':b.dataset.pc;pctHint()}});
+$('fill').addEventListener('click',()=>{const ow=owe($('fp').value||cur);if(ow>0){$('fa').value=nf.format(ow);if(!$('fn').value)$('fn').value='Izmirenje duga';pctHint()}});
+$('payBtn').addEventListener('click',()=>{const ow=owe(cur);openForm(null,{t:'F',a:ow>0?ow:0});if(!$('fn').value)$('fn').value='Izmirenje duga';pctHint()});$('ften').addEventListener('change',tenHint);
+$('fab').addEventListener('click',()=>openForm(null));
+$('close').addEventListener('click',closeForm);
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
+$('form').addEventListener('submit',save);$('del').addEventListener('click',del);
+$('tbtn').addEventListener('click',undo);
+$('exp').addEventListener('click',exportCsv);$('cpy').addEventListener('click',copyTab);
+$('addP').addEventListener('click',()=>openP(null));
+$('pn').addEventListener('input',()=>{const d=decl($('pn').value);for(const f of ['dat','ins','acc']){const el=$('p'+f);if(!el.dataset.touched)el.value=d[f]}});
+for(const f of ['dat','ins','acc'])$('p'+f).addEventListener('input',e=>{e.target.dataset.touched=e.target.value?'1':''});
+$('closeP').addEventListener('click',()=>$('ovP').classList.remove('on'));
+$('ovP').addEventListener('click',e=>{if(e.target.id==='ovP')$('ovP').classList.remove('on')});
+$('formP').addEventListener('submit',addPerson);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();$('ovP').classList.remove('on')}});
+render();
+
+let unsubs=[];
+function startDb(shim){
+  db=shim;txOk=false;tx=[];people=[];render();
+  const timer=setTimeout(()=>{if(!txOk)toast('Baza se ne javlja — provjeri internet')},10000);
+  unsubs.push(db.collection('people').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.o??0)-(b.o??0));render()},()=>toast('Greška pri učitavanju osoba')));
+  unsubs.push(db.collection('tx').onSnapshot(s=>{
+    tx=s.docs.map(d=>{const v=d.data();return{id:d.id,d:String(v.d||''),p:String(v.p||''),t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||'')}}).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
+    txOk=true;clearTimeout(timer);
+    render();
+  },()=>{clearTimeout(timer);txOk=true;toast('Greška pri učitavanju unosa');render()}));
+}
+function stopDb(){for(const u of unsubs)try{u()}catch(e){}unsubs=[];db=null;tx=[];people=[];txOk=false;render()}
+async function doImport(data){
+  if(!db||!data||!Array.isArray(data.tx)||!Array.isArray(data.people)){toast('Neispravna rezervna kopija');return}
+  try{const n=await db.importAll(data);toast('Uvezeno: '+n+' zapisa');$('ovS').classList.remove('on')}catch(e){toast('Uvoz nije uspio')}
+}
+$('gear').addEventListener('click',()=>{$('who2').textContent=window.RC.email?'Prijavljen kao '+window.RC.email:'';$('ovS').classList.add('on')});
+$('closeS').addEventListener('click',()=>$('ovS').classList.remove('on'));
+$('ovS').addEventListener('click',e=>{if(e.target.id==='ovS')$('ovS').classList.remove('on')});
+$('impBtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('impTxt').value)}catch(e){toast('To nije ispravan JSON');return}doImport(d)});
+$('bak').addEventListener('click',()=>{const data={people:people.map(p=>({...p})),tx:tx.map(t=>({...t}))};dlFile('racunica-kopija-'+today()+'.json',JSON.stringify(data),'application/json')});
+window.RC={startDb,stopDb,email:''};
+}
+</script>
+<script type="module">
+const V='12.19.0',CFG_KEY='rc.fbcfg';
+const BAKED={apiKey:"AIzaSyC5P-h_xIdjqESU2Byf9SiewIM8dZfWu3g",authDomain:"racunica-6d6f1.firebaseapp.com",projectId:"racunica-6d6f1",storageBucket:"racunica-6d6f1.firebasestorage.app",messagingSenderId:"630216164954",appId:"1:630216164954:web:4bffe4c3a0a3a8a9033a63"};
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function parseCfg(txt){
+  const o={};const re=/(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId|measurementId)["']?\s*:\s*["']([^"']+)["']/g;let m;
+  while((m=re.exec(txt)))o[m[1]]=m[2];
+  return o.apiKey&&o.projectId&&o.appId?o:null;
+}
+let cfg=null;try{cfg=JSON.parse(store.get(CFG_KEY)||'null')}catch(e){cfg=null}if(!cfg)cfg=BAKED;
+$('resetCfg').addEventListener('click',()=>{store.del(CFG_KEY);location.reload()});
+$('manCfg').addEventListener('click',()=>{$('auth').classList.remove('on');$('setup').classList.add('on')});
+$('cfgSave').addEventListener('click',()=>{const c=parseCfg($('cfgTxt').value);if(!c){$('cfgErr').textContent='Ne prepoznajem podešavanja. Kopiraj cijeli firebaseConfig blok.';return}store.set(CFG_KEY,JSON.stringify(c));location.reload()});
+if(!cfg){$('setup').classList.add('on')}else{
+  boot(cfg).catch(e=>{console.error(e);$('auth').classList.add('on');$('aErr').textContent='Ne mogu da učitam Firebase. Provjeri internet ili podešavanja.'});
+}
+async function boot(cfg){
+  const [{initializeApp},A,F]=await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+  const app=initializeApp(cfg);
+  const auth=A.getAuth(app);
+  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){fs=F.getFirestore(app)}
+  const msg=c=>String(c).startsWith('auth/api-key-not-valid')?'Firebase ključ nije ispravan — dodirni „Ručno unesi Firebase podešavanja” i zalijepi firebaseConfig.':({'auth/invalid-credential':'Pogrešan e-mail ili lozinka.','auth/wrong-password':'Pogrešna lozinka.','auth/user-not-found':'Nalog ne postoji.','auth/email-already-in-use':'Nalog sa tim e-mailom već postoji — prijavi se.','auth/weak-password':'Lozinka mora imati bar 6 znakova.','auth/invalid-email':'E-mail nije ispravan.','auth/too-many-requests':'Previše pokušaja, sačekaj malo.','auth/network-request-failed':'Nema interneta.','auth/admin-restricted-operation':'Pravljenje novih naloga je isključeno.','auth/operation-not-allowed':'U Firebaseu uključi Email/Password prijavu.'}[c]||'Greška: '+c);
+  const creds=()=>[$('ae').value.trim(),$('ap').value];
+  $('authF').addEventListener('submit',async e=>{e.preventDefault();$('aErr').textContent='';try{await A.signInWithEmailAndPassword(auth,...creds())}catch(err){$('aErr').textContent=msg(err.code)}});
+  $('aNew').addEventListener('click',async()=>{$('aErr').textContent='';try{await A.createUserWithEmailAndPassword(auth,...creds())}catch(err){$('aErr').textContent=msg(err.code)}});
+  $('aForgot').addEventListener('click',async()=>{const em=$('ae').value.trim();if(!em){$('aErr').textContent='Upiši e-mail pa dodirni ponovo.';return}try{await A.sendPasswordResetEmail(auth,em);$('aErr').textContent='Poslat je e-mail za novu lozinku.'}catch(err){$('aErr').textContent=msg(err.code)}});
+  $('logout').addEventListener('click',()=>{$('ovS').classList.remove('on');A.signOut(auth)});
+  A.onAuthStateChanged(auth,u=>{
+    window.RC.stopDb();
+    if(!u){window.RC.email='';$('auth').classList.add('on');return}
+    window.RC.email=u.email||'';$('auth').classList.remove('on');
+    const base=F.doc(fs,'users',u.uid);
+    const col=c=>F.collection(base,c);
+    const shim={
+      collection:c=>({
+        onSnapshot:(next,err)=>F.onSnapshot(col(c),{includeMetadataChanges:false},s=>next({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}}),err),
+        doc:id=>{const r=id?F.doc(col(c),id):F.doc(col(c));return{id:r.id,set:b=>F.setDoc(r,b),delete:()=>F.deleteDoc(r)}}
+      }),
+      importAll:async data=>{
+        const items=[...data.people.map(p=>['people',p]),...data.tx.map(t=>['tx',t])].filter(([,v])=>v&&typeof v.id==='string'&&v.id);
+        for(let i=0;i<items.length;i+=400){const b=F.writeBatch(fs);for(const [c,v] of items.slice(i,i+400)){const {id,...body}=v;b.set(F.doc(col(c),id),body)}await b.commit()}
+        return items.length;
+      }
+    };
+    window.RC.startDb(shim);
+  });
+}
+</script>
+</body>
+</html>
