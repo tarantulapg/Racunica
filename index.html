@@ -110,6 +110,15 @@ h2{font-size:20px;margin:0 0 12px}
 .toast.on{display:flex}
 .toast button{border:0;background:transparent;color:var(--green);font-weight:700;min-height:40px;padding:0 8px}
 .note{font-size:13px;color:var(--mute)}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
+.pay.ghostw{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.6)}
+.psum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;padding:12px 14px;border-radius:14px;background:var(--mist);font-size:13px;color:var(--mute)}
+.psum b{display:block;font-family:"Space Grotesk",sans-serif;font-size:18px;color:var(--ink);white-space:nowrap}
+.psum small{grid-column:1/-1;font-size:12px}
+@media(max-width:420px){.psum{grid-template-columns:1fr 1fr}}
+.srow{background:repeating-linear-gradient(135deg,transparent 0 10px,var(--mist) 10px 20px)}
+.srow .amt{color:var(--mute)}
+#types{grid-template-columns:repeat(2,minmax(0,1fr))}
 #people{display:none!important}
 .back{width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:26px;line-height:1;margin-right:-2px}
 .homeT{background:var(--band);color:#fff;padding:4px max(5vw,16px) 26px}
@@ -171,8 +180,8 @@ h2{font-size:20px;margin:0 0 12px}
   <p class="who" id="who">Učitavam podatke…</p>
   <div class="big" id="big">—</div>
   <p class="state" id="state">&nbsp;</p>
-  <div class="split"><div><small id="lIn">Primio si (keš, firma, Revolut, ostalo)</small><b id="sumIn">—</b></div><div><small id="lOut">Dao si (sa firme, keš, za njega)</small><b id="sumOut">—</b></div><div class="all"><small>Ukupno razmijenjeno među vama</small><b id="sumAll">—</b></div></div>
-  <button class="pay" id="payBtn" type="button" style="display:none">Isplati preostalo</button>
+  <div class="split"><div><small id="lIn">Primio si</small><b id="sumIn">—</b></div><div><small id="lOut">Dao si</small><b id="sumOut">—</b></div><div class="all"><small>Ukupno razmijenjeno među vama</small><b id="sumAll">—</b></div></div>
+  <div class="hbtns"><button class="pay" id="payBtn" type="button" style="display:none">Isplati preostalo</button><button class="pay ghostw" id="rBtn" type="button" style="display:none">Poravnaj na nulu</button></div>
 </section>
 <main>
   <aside class="side">
@@ -185,7 +194,9 @@ h2{font-size:20px;margin:0 0 12px}
     <h2>Unosi</h2>
     <div class="tools">
       <input class="search" id="q" type="search" placeholder="Traži opis, napomenu ili iznos" autocomplete="off">
+      <div class="filt" id="per"></div>
       <div class="filt" id="filt"></div>
+      <div class="psum" id="psum"></div>
     </div>
     <div id="list"></div>
   </section>
@@ -213,7 +224,7 @@ h2{font-size:20px;margin:0 0 12px}
       <label>Opis<input id="fn" placeholder="npr. NELT MNE, Carinski dug, Keš" autocomplete="off" list="sugg"></label>
       <datalist id="sugg"></datalist>
       <label>Napomena<input id="fx" placeholder="neobavezno" autocomplete="off"></label>
-      <div class="acts"><button class="btn del" type="button" id="del">Obriši</button><button class="btn" type="submit" id="save">Sačuvaj</button></div>
+      <div class="acts"><button class="btn del" type="button" id="del">Obriši</button><button class="btn ghost" type="button" id="dup">Dupliraj</button><button class="btn" type="submit" id="save">Sačuvaj</button></div>
     </div>
   </form>
 </div>
@@ -269,12 +280,23 @@ h2{font-size:20px;margin:0 0 12px}
   <button class="lnk" type="button" id="aForgot">Zaboravio si lozinku?</button>
   <button class="lnk" type="button" id="manCfg" style="color:var(--mute);font-weight:500">Ručno unesi Firebase podešavanja</button>
 </form></div>
+<div class="ov" id="ovR" role="dialog" aria-modal="true" aria-labelledby="shR">
+  <div class="sheet">
+    <h2><span id="shR">Poravnaj na nulu</span><button class="x" type="button" id="closeR" aria-label="Zatvori">×</button></h2>
+    <div class="f">
+      <p class="sum" id="rTxt"></p>
+      <label id="rNw">Opis<input id="rn" autocomplete="off" placeholder="npr. Prebili smo u kešu"></label>
+      <div class="acts"><button class="btn ghost" type="button" id="rNo">Odustani</button><button class="btn" type="button" id="rYes">Poravnaj</button></div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"><span id="tmsg"></span><button type="button" id="tbtn">Poništi</button></div>
 
 <script>
 {
-const T={B:{l:'Uzeo keš',g:'i'},C:{l:'Uplata na firmu (Baleva)',g:'i'},D:{l:'Uplata na Revolut',g:'i'},G:{l:'Ostalo',g:'i'},E:{l:'Plaćeno sa firme',g:'o'},F:{l:'Dao / platio za njega',g:'o'}};
-const ORDER=['B','C','D','G','E','F'];
+const T={B:{l:'Uzeo keš',g:'i'},C:{l:'Uplata na firmu (Baleva)',g:'i'},D:{l:'Uplata na Revolut',g:'i'},H:{l:'Kupio od njega',g:'i'},Q:{l:'Pozajmica (primio)',g:'i'},G:{l:'Ostalo',g:'i'},J:{l:'Dao keš',g:'o'},E:{l:'Plaćeno sa firme',g:'o'},F:{l:'Dao / platio za njega',g:'o'},P:{l:'Prodao',g:'o'},L:{l:'Pozajmica (dao)',g:'o'},S:{l:'Poravnanje',g:'o'}};
+const IN=['B','C','D','H','Q','G'],OUT=['J','E','F','P','L'],ORDER=[...IN,...OUT];
+const gOf=t=>t.t==='S'?(t.g==='i'?'i':'o'):T[t.t].g;
 const MON=['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -285,21 +307,21 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const parseAmt=s=>{s=String(s).trim().replace(/\s|€/g,'');if(s.includes(',')){s=s.replace(/\./g,'').replace(',','.')}const n=parseFloat(s);return isFinite(n)?n:NaN};
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-let db=null,tx=[],people=[],cur=ls.get('rc.p')||'',typeF='all',q='',editId=null,selT='F',lastDel=null,toastT=null,txOk=false;
+let perF='all',db=null,tx=[],people=[],cur=ls.get('rc.p')||'',typeF='all',q='',editId=null,selT='F',lastDel=null,toastT=null,txOk=false;
 
 function personName(id){const p=people.find(x=>x.id===id);return p?p.name:id}
 const SOFT=/(j|c|č|ć|š|ž|đ|lj|nj|dž)$/i;
-function decl(n){n=n.trim();if(!n)return{dat:'',ins:'',acc:''};
-  if(/a$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'i',ins:s+'om',acc:s+'u'}}
-  if(/[oe]$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'u',ins:s+'om',acc:s+'a'}}
-  if(/[iu]$/i.test(n))return{dat:n+'ju',ins:n+'jem',acc:n+'ja'};
-  return{dat:n+'u',ins:n+(SOFT.test(n)?'em':'om'),acc:n+'a'}}
+function decl(n){n=n.trim();if(!n)return{dat:'',ins:'',acc:'',gen:''};
+  if(/a$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'i',ins:s+'om',acc:s+'u',gen:s+'e'}}
+  if(/[oe]$/i.test(n)){const s=n.slice(0,-1);return{dat:s+'u',ins:s+'om',acc:s+'a',gen:s+'a'}}
+  if(/[iu]$/i.test(n))return{dat:n+'ju',ins:n+'jem',acc:n+'ja',gen:n+'ja'};
+  return{dat:n+'u',ins:n+(SOFT.test(n)?'em':'om'),acc:n+'a',gen:n+'a'}}
 function pf(id,f){const p=people.find(x=>x.id===id);if(!p)return id;return p[f]||decl(p.name)[f]||p.name}
-function owe(pid){let v=0;for(const t of tx)if(t.p===pid)v+=T[t.t].g==='o'?t.a:-t.a;return r2(-v)}
+function owe(pid){let v=0;for(const t of tx)if(t.p===pid)v+=gOf(t)==='o'?t.a:-t.a;return r2(-v)}
 function pctOf(pid){const p=people.find(x=>x.id===pid);return p&&Number(p.pct)>0?Number(p.pct):0}
-const VL={B:'Dao si keš',C:'Uplata na firmu (Baleva)',D:'Uplata na Revolut',G:'Ostalo',E:'Plaćeno sa firme za tebe',F:'Dato / plaćeno tebi'};
+const VL={B:'Dao si keš',C:'Uplata na firmu (Baleva)',D:'Uplata na Revolut',H:'Prodao si',Q:'Pozajmica (dao si)',G:'Ostalo',J:'Primio keš',E:'Plaćeno sa firme za tebe',F:'Dato / plaćeno tebi',P:'Kupio si',L:'Pozajmica (primio si)',S:'Poravnanje'};
 let VIEW=null,me={};
-const lab=k=>VIEW?VL[k]:k==='F'&&people.length?'Dato / plaćeno za '+pf(cur,'acc'):T[k].l;
+const lab=(k,short)=>{if(VIEW)return VL[k];if(short&&(k==='Q'||k==='L'))return 'Pozajmica';if(!people.length)return T[k].l;if(k==='F')return 'Dao / platio za '+pf(cur,'acc');if(k==='H')return 'Kupio od '+pf(cur,'gen');return T[k].l};
 function mine(){return tx.filter(t=>t.p===cur)}
 
 function renderPeople(){
@@ -309,9 +331,9 @@ function renderPeople(){
   $('fp').innerHTML=people.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
 }
 function renderHero(){
-  const m=mine();let i=0,o=0;const s={B:0,C:0,D:0,G:0,E:0,F:0};
-  for(const t of m){s[t.t]+=t.a;if(T[t.t].g==='i')i+=t.a;else o+=t.a}
-  const bal=r2(o-i),nm=personName(cur)||'—';
+  const m=mine();let i=0,o=0,sa=0;const s={};for(const k of ORDER)s[k]=0;
+  for(const t of m){if(t.t==='S'){sa+=gOf(t)==='o'?t.a:-t.a;continue}s[t.t]+=t.a;if(gOf(t)==='i')i+=t.a;else o+=t.a}
+  const bal=r2(o-i+sa),nm=personName(cur)||'—';
   $('who').textContent=people.length?'Stanje sa '+pf(cur,'ins'):(txOk?'Dodaj osobu da počneš':'Učitavam podatke…');
   $('big').textContent=people.length?eur(Math.abs(bal)):'—';
   $('state').textContent=!people.length?'\u00a0':bal<0?'Ti duguješ '+pf(cur,'dat'):bal>0?nm+' duguje tebi':'Izmireno — niko nikom ne duguje';
@@ -319,36 +341,50 @@ function renderHero(){
   $('sumIn').textContent=eur(i);$('sumOut').textContent=eur(o);
   const zAll=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
   $('sumAll').textContent=eur(r2(i+o+zAll));
-  const pc=pctOf(cur);$('payBtn').style.display=!VIEW&&people.length&&bal<0?'':'none';
+  const pc=pctOf(cur);$('payBtn').style.display=!VIEW&&people.length&&bal<0?'':'none';$('rBtn').style.display=!VIEW&&people.length&&Math.abs(bal)>=0.01?'':'none';
   $('payBtn').textContent='Isplati preostalo'+(pc?' + '+nf.format(pc).replace(/,00$/,'')+'%':'');
   const zx=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
   const mx=Math.max(1,...ORDER.map(k=>s[k]));
-  const row=k=>`<li><span>${esc(lab(k))}</span><span class="amt num">${eur(s[k])}</span><span class="bar"><i style="width:${(s[k]/mx*100).toFixed(1)}%;background:var(--${T[k].g==='i'?'in':'out'})"></i></span></li>`;
-  $('tot').innerHTML='<li class="grp">'+(VIEW?'Dao si':'Primio si')+'</li>'+['B','C','D','G'].map(row).join('')+'<li class="grp">'+(VIEW?'Primio si':'Dao si')+'</li>'+['E','F'].map(row).join('')+(zx?`<li class="grp">Doplate koje ne ulaze u saldo</li><li><span>Ukupno doplaćeno</span><span class="amt num">${eur(zx)}</span></li>`:'');
+  const row=k=>!s[k]&&!['B','C','D','E','F'].includes(k)?'':`<li><span>${esc(lab(k))}</span><span class="amt num">${eur(s[k])}</span><span class="bar"><i style="width:${(s[k]/mx*100).toFixed(1)}%;background:var(--${T[k].g==='i'?'in':'out'})"></i></span></li>`;
+  $('tot').innerHTML='<li class="grp">'+(VIEW?'Dao si':'Primio si')+'</li>'+IN.map(row).join('')+'<li class="grp">'+(VIEW?'Primio si':'Dao si')+'</li>'+OUT.map(row).join('')+(zx?`<li class="grp">Doplate koje ne ulaze u saldo</li><li><span>Ukupno doplaćeno</span><span class="amt num">${eur(zx)}</span></li>`:'');
   const names=[...new Set(m.map(t=>t.n).filter(Boolean))].slice(0,200);
   $('msugg').innerHTML=[...new Set(tx.map(t=>t.m).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   $('sugg').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
 }
 function renderFilt(){
-  const opts=[['all','Sve'],['i','Primio'],['o','Dao'],...ORDER.map(k=>[k,lab(k)])];
+  const used=new Set(mine().map(t=>t.t));
+  const opts=[['all','Sve vrste'],['i',VIEW?'Dao si':'Primio'],['o',VIEW?'Primio si':'Dao'],...ORDER.filter(k=>used.has(k)).map(k=>[k,lab(k)])];
+  const hasS=used.has('S');if(perF==='s'&&!hasS)perF='all';
+  const po=[['all','Sve vrijeme'],['m','Ovaj mjesec'],['pm','Prošli mjesec'],['y','Ova godina'],...(hasS?[['s','Od poravnanja']]:[])];
+  $('per').innerHTML=po.map(([k,l])=>`<button class="chip" type="button" data-per="${k}" aria-pressed="${perF===k}">${l}</button>`).join('');
   $('filt').innerHTML=opts.map(([k,l])=>`<button class="chip" type="button" data-f="${k}" aria-pressed="${typeF===k}">${esc(l)}</button>`).join('');
 }
+function inPeriod(t){
+  if(perF==='all')return true;const d=new Date(),y=d.getFullYear(),mo=d.getMonth()+1,pad=n=>String(n).padStart(2,'0');
+  if(perF==='m')return t.d.startsWith(y+'-'+pad(mo));
+  if(perF==='pm'){const py=mo===1?y-1:y,pmo=mo===1?12:mo-1;return t.d.startsWith(py+'-'+pad(pmo))}
+  if(perF==='y')return t.d.startsWith(y+'-');
+  if(perF==='s'){const ss=mine().filter(x=>x.t==='S').sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.c||0)-(a.c||0))[0];if(!ss)return true;return t.d>ss.d||(t.d===ss.d&&(t.c||0)>=(ss.c||0))}
+  return true}
 function renderList(){
   const ql=q.trim().toLowerCase();
-  let m=mine().filter(t=>typeF==='all'||t.t===typeF||T[t.t].g===typeF);
+  let m=mine().filter(t=>typeF==='all'||t.t===typeF||(t.t!=='S'&&gOf(t)===typeF));
+  m=m.filter(inPeriod);
+  {const pm=mine().filter(inPeriod);let i=0,o=0;for(const t of pm){if(t.t==='S')continue;if(gOf(t)==='i')i+=t.a;else o+=t.a}const n=r2(o-i);
+   const el=$('psum');if(perF==='all'){el.style.display='none'}else{el.style.display='';el.innerHTML=`<span>${VIEW?'Dao si':'Primio si'} <b>${eur(i)}</b></span><span>${VIEW?'Primio si':'Dao si'} <b>${eur(o)}</b></span><span>Razlika u periodu <b>${n>0?'+':n<0?'−':''}${eur(Math.abs(n))}</b></span><small>${pm.filter(t=>t.t!=='S').length} unosa u periodu · saldo gore je ukupni</small>`}}
   if(ql)m=m.filter(t=>(t.n+' '+t.x+' '+nf.format(t.a)+' '+t.a+' '+lab(t.t)+' '+t.m).toLowerCase().includes(ql));
   m.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.c||0)-(a.c||0));
   if(!m.length){$('list').innerHTML=`<div class="empty">${!txOk?'Učitavam…':mine().length?'Nema unosa za ovu pretragu.':'Još nema unosa. Dodaj prvi dugmetom „Novi unos”.'}</div>`;return}
   const g=new Map();for(const t of m){const k=t.d.slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(t)}
   let h='';
   for(const [k,arr] of g){
-    const net=r2(arr.reduce((s,t)=>s+(T[t.t].g==='o'?t.a:-t.a),0));
+    const net=r2(arr.reduce((s,t)=>s+(gOf(t)==='o'?t.a:-t.a),0));
     h+=`<div class="month">${MON[+k.slice(5)-1]} ${k.slice(0,4)}<span>saldo mjeseca ${net>0?'+':net<0?'−':''}${eur(Math.abs(net))}</span></div>`;
-    h+=arr.map(t=>{const o=(T[t.t].g==='o')!==!!VIEW;const dd=+t.d.slice(8);return `<button class="row" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||lab(t.t))}</span><span class="k" style="display:block">${esc(lab(t.t)+(t.m?': '+t.m:''))}${t.k?' · +'+esc(nf.format(t.k).replace(/,00$/,''))+'% ('+eur(t.z)+'), uplaćeno '+eur(t.b+t.z):''}${t.x?' · '+esc(t.x):''}</span></span><span class="amt ${o?'out':'in'}">${o?'−':'+'}${eur(t.a)}</span></button>`}).join('');
+    h+=arr.map(t=>{if(t.t==='S'){const dd=+t.d.slice(8);return `<button class="row srow" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||'Poravnanje')}</span><span class="k" style="display:block">Saldo postavljen na 0 (razlika ${eur(t.a)})</span></span><span class="amt">= 0</span></button>`}const o=(gOf(t)==='o')!==!!VIEW;const dd=+t.d.slice(8);return `<button class="row" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||lab(t.t))}</span><span class="k" style="display:block">${esc(lab(t.t)+(t.m?': '+t.m:''))}${t.k?' · +'+esc(nf.format(t.k).replace(/,00$/,''))+'% ('+eur(t.z)+'), uplaćeno '+eur(t.b+t.z):''}${t.x?' · '+esc(t.x):''}</span></span><span class="amt ${o?'out':'in'}">${o?'−':'+'}${eur(t.a)}</span></button>`}).join('');
   }
   $('list').innerHTML=h;
 }
-function balOf(pid){let v=0;for(const t of tx)if(t.p===pid)v+=T[t.t].g==='o'?t.a:-t.a;return r2(v)}
+function balOf(pid){let v=0;for(const t of tx)if(t.p===pid)v+=gOf(t)==='o'?t.a:-t.a;return r2(v)}
 let page='home';
 function route(){
   const m=location.hash.match(/^#o-([a-z0-9-]+)$/);
@@ -387,7 +423,7 @@ function toast(msg,undo){
   clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:3500);
 }
 function renderTypes(){
-  $('types').innerHTML='<p>Primio si</p>'+['B','C','D','G'].map(k=>`<button type="button" class="ty i" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k))}</button>`).join('')+'<p>Dao si</p>'+['E','F'].map(k=>`<button type="button" class="ty o" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k))}</button>`).join('');
+  $('types').innerHTML='<p>Primio si</p>'+IN.map(k=>`<button type="button" class="ty i" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k,1))}</button>`).join('')+'<p>Dao si</p>'+OUT.map(k=>`<button type="button" class="ty o" data-t="${k}" aria-pressed="${selT===k}">${esc(lab(k,1))}</button>`).join('');
   $('tenW').style.display=selT==='C'?'':'none';tenHint();
   $('mW').style.display=selT==='G'?'':'none';
   $('pctW').style.display=T[selT].g==='o'?'':'none';pctHint();
@@ -408,16 +444,37 @@ function pctHint(){
   $('pctH').innerHTML=`Uplaćuješ ukupno <b>${eur(tot)}</b><br>${eur(r2(a))} + ${esc(nf.format(pc).replace(/,00$/,''))}% (${eur(z)}). U saldo ide ${eur(inS)}.`;
 }
 function openForm(t,pre){
-  editId=t?t.id:null;selT=t?t.t:(ls.get('rc.t')||'F');if(!T[selT])selT='F';
+  editId=t?t.id:null;selT=t?t.t:(ls.get('rc.t')||'F');if(!T[selT]||selT==='S')selT='F';
   $('sh').textContent=t?'Izmijeni unos':'Novi unos';
   if(pre&&pre.t)selT=pre.t;
   $('fa').value=t?nf.format(t.k?t.b:t.a):pre&&pre.a?nf.format(pre.a):'';
   $('fpct').value=t?(t.k?nf.format(t.k).replace(/,00$/,''):''):(pctOf(cur)?String(pctOf(cur)).replace('.',','):'');
   $('fzi').checked=!!(t&&t.zi);$('fm').value=t?t.m:'';$('fd').value=t?t.d:today();$('fn').value=t?t.n:'';$('fx').value=t?t.x:'';
-  $('fp').value=t?t.p:cur;$('ften').checked=false;$('del').style.display=t?'':'none';
+  $('fp').value=t?t.p:cur;$('ften').checked=false;$('del').style.display=t?'':'none';$('dup').style.display=t?'':'none';
   renderTypes();$('ov').classList.add('on');if(!t)setTimeout(()=>$('fa').focus(),60);
 }
 const closeForm=()=>$('ov').classList.remove('on');
+$('dup').addEventListener('click',()=>{if(!editId)return;editId=null;$('sh').textContent='Novi unos (kopija)';$('fd').value=today();$('del').style.display='none';$('dup').style.display='none';toast('Kopija — promijeni šta treba i sačuvaj')});
+let rEdit=null;
+function curBal(){return balOf(cur)}
+function openR(t){
+  rEdit=t||null;const b=curBal(),nm=personName(cur);
+  if(t){$('shR').textContent='Poravnanje';$('rTxt').innerHTML=`Ovdje je ${esc(t.d.split('-').reverse().join('. '))}. saldo postavljen na 0 (razlika ${eur(t.a)}). Ako ga obrišeš, ta razlika se vraća u saldo.`;$('rNw').style.display='none';$('rYes').textContent='Obriši poravnanje';$('rYes').className='btn del'}
+  else{$('shR').textContent='Poravnaj na nulu';$('rTxt').innerHTML=`Saldo sa ${esc(pf(cur,'ins'))} je <b>${eur(Math.abs(b))}</b> (${b<0?'ti duguješ':esc(nm)+' duguje tebi'}).<br>Poravnanje ga postavlja na 0. Koristi ga kad ste se dogovorili da je sve izmireno, npr. prebili ste ili otpisali razliku. Ako si stvarno platio, umjesto ovoga upiši uplatu.<br>Svi stari unosi ostaju u istoriji.`;$('rNw').style.display='';$('rn').value='';$('rYes').textContent='Poravnaj';$('rYes').className='btn'}
+  $('ovR').classList.add('on');
+}
+$('rBtn').addEventListener('click',()=>openR(null));
+$('closeR').addEventListener('click',()=>$('ovR').classList.remove('on'));$('rNo').addEventListener('click',()=>$('ovR').classList.remove('on'));
+$('ovR').addEventListener('click',e=>{if(e.target.id==='ovR')$('ovR').classList.remove('on')});
+$('rYes').addEventListener('click',async()=>{
+  if(!db)return;
+  try{
+    if(rEdit){const {id,...body}=rEdit;await db.collection('tx').doc(id).delete();lastDel={id,body:{d:body.d,p:body.p,t:'S',g:body.g,a:body.a,n:body.n,x:'',c:body.c}};toast('Poravnanje obrisano',true)}
+    else{const b=curBal();if(Math.abs(b)<0.01){toast('Saldo je već 0');return}
+      await db.collection('tx').doc().set({d:today(),p:cur,t:'S',g:b>0?'i':'o',a:r2(Math.abs(b)),n:$('rn').value.trim()||'Poravnanje',x:'',c:Date.now()});toast('Poravnato — saldo je 0. Filter „Od poravnanja” prikazuje samo novo.')}
+    $('ovR').classList.remove('on');
+  }catch(e){toast('Nije uspjelo, pokušaj ponovo')}
+});
 
 async function save(e){
   e.preventDefault();
@@ -449,9 +506,10 @@ async function undo(){
 function csv(sep){
   const m=mine().slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.c||0)-(b.c||0));
   const q2=s=>/[";\t\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;
-  const head=['Datum','Uzeto keš','Uplaćeno na Baleva','Uplaćeno na Revolut','Primljeno ostalo','Uplaćeno sa Baleva','Uplaćeno za njega','Opis','Napomena','Doplata %','Doplata €','Ukupno uplaćeno','Način primanja'];
+  const CN={B:'Uzeto keš',C:'Uplaćeno na Baleva',D:'Uplaćeno na Revolut',H:'Kupljeno od njega',Q:'Pozajmica primljena',G:'Primljeno ostalo',J:'Dato keš',E:'Uplaćeno sa Baleva',F:'Uplaćeno za njega',P:'Prodato njemu',L:'Pozajmica data'};
+  const head=['Datum',...ORDER.map(k=>CN[k]),'Poravnanje','Opis','Napomena','Doplata %','Doplata €','Ukupno uplaćeno','Način primanja'];
   const lines=[head.join(sep)];
-  for(const t of m){const cols=ORDER.map(k=>k===t.t?nf.format(t.a).replace(/\./g,''):'');const [y,mo,dd]=t.d.split('-');lines.push([dd+'.'+mo+'.'+y,...cols,q2(t.n),q2(t.x),t.k?nf.format(t.k).replace(/\./g,''):'',t.k?nf.format(t.z).replace(/\./g,''):'',t.k?nf.format(t.b+t.z).replace(/\./g,''):'',q2(t.m)].join(sep))}
+  for(const t of m){const cols=[...ORDER.map(k=>k===t.t?nf.format(t.a).replace(/\./g,''):''),t.t==='S'?(gOf(t)==='o'?'':'-')+nf.format(t.a).replace(/\./g,''):''];const [y,mo,dd]=t.d.split('-');lines.push([dd+'.'+mo+'.'+y,...cols,q2(t.n),q2(t.x),t.k?nf.format(t.k).replace(/\./g,''):'',t.k?nf.format(t.z).replace(/\./g,''):'',t.k?nf.format(t.b+t.z).replace(/\./g,''):'',q2(t.m)].join(sep))}
   return lines.join('\n');
 }
 function dlFile(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
@@ -483,9 +541,10 @@ async function addPerson(e){
 }
 
 $('people').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;if(b.dataset.p===cur){openP(people.find(p=>p.id===cur));return}cur=b.dataset.p;ls.set('rc.p',cur);render()});
+$('per').addEventListener('click',e=>{const b=e.target.closest('[data-per]');if(!b)return;perF=b.dataset.per;renderFilt();renderList()});
 $('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;typeF=b.dataset.f;renderFilt();renderList()});
 $('q').addEventListener('input',e=>{q=e.target.value;renderList()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b||VIEW)return;const t=tx.find(x=>x.id===b.dataset.id);if(t)openForm(t)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b||VIEW)return;const t=tx.find(x=>x.id===b.dataset.id);if(!t)return;if(t.t==='S')openR(t);else openForm(t)});
 $('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;selT=b.dataset.t;renderTypes()});
 $('fa').addEventListener('input',()=>{tenHint();pctHint()});
 $('fpct').addEventListener('input',pctHint);$('fzi').addEventListener('change',pctHint);$('fp').addEventListener('change',pctHint);
@@ -533,7 +592,7 @@ function startView(data){
   const first=!VIEW;
   if(!data){VIEW={ownerName:''};$('who').textContent='Link više ne važi';$('big').textContent='—';$('state').textContent='Vlasnik je prekinuo dijeljenje.';$('list').innerHTML='';people=[];tx=[];txOk=true;for(const id of ['fab','gear','addP','payBtn','people'])$(id).style.display='none';return}
   VIEW=data;cur='v';people=[{id:'v',name:String(data.name||'')}];txOk=true;
-  tx=(Array.isArray(data.tx)?data.tx:[]).map(v=>({id:String(v.id||''),d:String(v.d||''),p:'v',t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||'')})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
+  tx=(Array.isArray(data.tx)?data.tx:[]).map(v=>({id:String(v.id||''),d:String(v.d||''),p:'v',t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||''),g:String(v.g||'')})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
   if(first){for(const id of ['fab','gear','addP','payBtn','people','cpy'])$(id).style.display='none';document.querySelector('.top h1').textContent='Računica · '+people[0].name;$('note').textContent='Samo za pregled. Unose vodi '+(data.ownerName||'vlasnik')+'.';document.querySelector('link[rel=manifest]')?.remove()}
   render();
 }
@@ -543,7 +602,7 @@ function startDb(shim){
   unsubs.push(db.collection('meta').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='profile');me=d?{...d.data()}:{};syncShares()},()=>{}));
   unsubs.push(db.collection('people').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.o??0)-(b.o??0));render();syncShares()},()=>toast('Greška pri učitavanju osoba')));
   unsubs.push(db.collection('tx').onSnapshot(s=>{
-    tx=s.docs.map(d=>{const v=d.data();return{id:d.id,d:String(v.d||''),p:String(v.p||''),t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||'')}}).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
+    tx=s.docs.map(d=>{const v=d.data();return{id:d.id,d:String(v.d||''),p:String(v.p||''),t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||''),g:String(v.g||'')}}).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
     txOk=true;clearTimeout(timer);
     render();syncShares();
   },()=>{clearTimeout(timer);txOk=true;toast('Greška pri učitavanju unosa');render()}));
