@@ -110,6 +110,33 @@ h2{font-size:20px;margin:0 0 12px}
 .toast.on{display:flex}
 .toast button{border:0;background:transparent;color:var(--green);font-weight:700;min-height:40px;padding:0 8px}
 .note{font-size:13px;color:var(--mute)}
+#people{display:none!important}
+.back{width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:26px;line-height:1;margin-right:-2px}
+.homeT{background:var(--band);color:#fff;padding:4px max(5vw,16px) 26px}
+.homeT p{margin:0;font-size:15px;opacity:.9}
+#home{min-height:calc(100vh - 80px);display:flex;flex-direction:column}
+.plw{padding:20px max(5vw,16px) 24px;max-width:860px;width:100%;margin:0 auto;flex:1}
+.plist{display:grid;gap:10px}
+@media(min-width:760px){.plist{grid-template-columns:1fr 1fr}}
+.pc{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:4px 12px;width:100%;min-height:78px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);text-align:left}
+.pc:active{border-color:var(--ink)}
+.pc .nm{font-family:"Space Grotesk",sans-serif;font-size:21px;font-weight:500;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .st{grid-column:1;font-size:14px;color:var(--mute)}
+.pc .am{grid-row:1/3;grid-column:2;font-family:"Space Grotesk",sans-serif;font-size:21px;font-weight:700;white-space:nowrap;text-align:right}
+.pc .ch{grid-row:1/3;grid-column:3;color:var(--mute);font-size:22px}
+.addBig{margin-top:12px;width:100%;min-height:56px;border-radius:16px;border:1.5px dashed var(--mute);background:transparent;font-weight:600;font-size:16px}
+.total{position:sticky;bottom:0;z-index:4;max-width:860px;width:100%;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:20px 20px 0 0;padding:16px max(3vw,18px) calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+.total summary{list-style:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;cursor:pointer;min-height:48px}
+.total summary::-webkit-details-marker{display:none}
+.total summary small{grid-column:1;font-size:13px;opacity:.7}
+.total summary b{grid-row:1/3;grid-column:2;font-family:"Space Grotesk",sans-serif;font-size:26px;white-space:nowrap}
+.total .tl{font-size:18px;font-weight:600}
+.tg{margin-top:14px;padding-top:12px;border-top:1px solid rgba(127,127,127,.35)}
+.tg h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.tg h3 span{font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.tg div{display:flex;justify-content:space-between;gap:10px;font-size:15px;opacity:.85;padding:3px 0}
+.tg div span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tg .none{opacity:.6}
 .gate{position:fixed;inset:0;z-index:40;background:var(--band);color:#fff;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);overflow-y:auto}
 .gate.on{display:flex}
 .gate .card{width:100%;max-width:420px;background:var(--bg);color:var(--ink);border-radius:22px;padding:24px;display:grid;gap:12px}
@@ -130,12 +157,21 @@ h2{font-size:20px;margin:0 0 12px}
 </style>
 </head>
 <body>
-<header class="top"><h1>Računica</h1><div class="chips" id="people"></div><button class="chip" id="addP" type="button">+ osoba</button><button class="gear" id="gear" type="button" aria-label="Podešavanja">⚙︎</button></header>
+<header class="top"><button class="back" id="back" type="button" aria-label="Nazad na listu">‹</button><h1 id="ttl">Računica</h1><div class="chips" id="people"></div><button class="chip" id="addP" type="button">+ osoba</button><button class="chip" id="editP" type="button">Uredi</button><button class="gear" id="gear" type="button" aria-label="Podešavanja">⚙︎</button></header>
+<div id="home">
+  <div class="homeT"><p id="hsub">Učitavam podatke…</p></div>
+  <div class="plw">
+    <div class="plist" id="plist"></div>
+    <button class="addBig" id="addP2" type="button">+ Dodaj osobu</button>
+  </div>
+  <details class="total" id="total"><summary><span class="tl">Ukupno</span><small id="tSub">Dodirni za detalje</small><b id="tNet">—</b></summary><div id="tBody"></div></details>
+</div>
+<div id="detail">
 <section class="hero" aria-live="polite">
   <p class="who" id="who">Učitavam podatke…</p>
   <div class="big" id="big">—</div>
   <p class="state" id="state">&nbsp;</p>
-  <div class="split"><div><small>Primio si (keš, firma, Revolut, ostalo)</small><b id="sumIn">—</b></div><div><small>Dao si (sa firme, keš, za njega)</small><b id="sumOut">—</b></div><div class="all"><small>Ukupno razmijenjeno među vama</small><b id="sumAll">—</b></div></div>
+  <div class="split"><div><small id="lIn">Primio si (keš, firma, Revolut, ostalo)</small><b id="sumIn">—</b></div><div><small id="lOut">Dao si (sa firme, keš, za njega)</small><b id="sumOut">—</b></div><div class="all"><small>Ukupno razmijenjeno među vama</small><b id="sumAll">—</b></div></div>
   <button class="pay" id="payBtn" type="button" style="display:none">Isplati preostalo</button>
 </section>
 <main>
@@ -154,6 +190,7 @@ h2{font-size:20px;margin:0 0 12px}
     <div id="list"></div>
   </section>
 </main>
+</div>
 <button class="fab" id="fab" type="button"><b>+</b> Novi unos</button>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="sh">
@@ -187,6 +224,13 @@ h2{font-size:20px;margin:0 0 12px}
     <p class="hint">Padeži se popune sami. Provjeri ih i ispravi ako treba.</p>
     <div class="three"><label>Kome? (duguješ…)<input id="pdat" autocomplete="off" placeholder="Milici"></label><label>S kim? (stanje sa…)<input id="pins" autocomplete="off" placeholder="Milicom"></label><label>Za koga? (platio za…)<input id="pacc" autocomplete="off" placeholder="Milicu"></label></div>
     <label>Uobičajena doplata pri isplati (%)<input id="ppct" inputmode="decimal" placeholder="npr. 21" autocomplete="off"></label>
+    <div class="pctw" id="shareW">
+      <b>Dijeljenje</b>
+      <p class="hint" style="margin:0">Osoba dobija link na kojem vidi samo vaše međusobne unose i saldo, bez prijave. Ne može ništa da mijenja.</p>
+      <div class="three"><label>Tvoje ime<input id="mn" autocomplete="off" placeholder="Mirko"></label><label>Kome? (duguješ…)<input id="mdat" autocomplete="off" placeholder="Mirku"></label><label>S kim? (stanje sa…)<input id="mins" autocomplete="off" placeholder="Mirkom"></label></div>
+      <input id="shareUrl" readonly style="display:none;font-size:14px">
+      <div class="acts" style="flex-wrap:wrap"><button class="btn ghost" type="button" id="shareMake">Napravi link</button><button class="btn" type="button" id="shareCopy">Kopiraj link</button><button class="btn del" type="button" id="shareStop">Prekini dijeljenje</button></div>
+    </div>
     <div class="acts"><button class="btn" type="submit" id="psave">Dodaj</button></div></div>
   </form>
 </div>
@@ -253,7 +297,9 @@ function decl(n){n=n.trim();if(!n)return{dat:'',ins:'',acc:''};
 function pf(id,f){const p=people.find(x=>x.id===id);if(!p)return id;return p[f]||decl(p.name)[f]||p.name}
 function owe(pid){let v=0;for(const t of tx)if(t.p===pid)v+=T[t.t].g==='o'?t.a:-t.a;return r2(-v)}
 function pctOf(pid){const p=people.find(x=>x.id===pid);return p&&Number(p.pct)>0?Number(p.pct):0}
-const lab=k=>k==='F'&&people.length?'Dato / plaćeno za '+pf(cur,'acc'):T[k].l;
+const VL={B:'Dao si keš',C:'Uplata na firmu (Baleva)',D:'Uplata na Revolut',G:'Ostalo',E:'Plaćeno sa firme za tebe',F:'Dato / plaćeno tebi'};
+let VIEW=null,me={};
+const lab=k=>VIEW?VL[k]:k==='F'&&people.length?'Dato / plaćeno za '+pf(cur,'acc'):T[k].l;
 function mine(){return tx.filter(t=>t.p===cur)}
 
 function renderPeople(){
@@ -268,16 +314,17 @@ function renderHero(){
   const bal=r2(o-i),nm=personName(cur)||'—';
   $('who').textContent=people.length?'Stanje sa '+pf(cur,'ins'):(txOk?'Dodaj osobu da počneš':'Učitavam podatke…');
   $('big').textContent=people.length?eur(Math.abs(bal)):'—';
-  $('state').textContent=!people.length?' ':bal<0?'Ti duguješ '+pf(cur,'dat'):bal>0?nm+' duguje tebi':'Izmireno — niko nikom ne duguje';
+  $('state').textContent=!people.length?'\u00a0':bal<0?'Ti duguješ '+pf(cur,'dat'):bal>0?nm+' duguje tebi':'Izmireno — niko nikom ne duguje';
+  if(VIEW){$('who').textContent='Stanje sa '+(VIEW.ownerIns||VIEW.ownerName);$('state').textContent=bal<0?VIEW.ownerName+' duguje tebi':bal>0?'Ti duguješ '+(VIEW.ownerDat||VIEW.ownerName):'Izmireno — niko nikom ne duguje';$('lIn').textContent='Dao si';$('lOut').textContent='Primio si'}
   $('sumIn').textContent=eur(i);$('sumOut').textContent=eur(o);
   const zAll=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
   $('sumAll').textContent=eur(r2(i+o+zAll));
-  const pc=pctOf(cur);$('payBtn').style.display=people.length&&bal<0?'':'none';
+  const pc=pctOf(cur);$('payBtn').style.display=!VIEW&&people.length&&bal<0?'':'none';
   $('payBtn').textContent='Isplati preostalo'+(pc?' + '+nf.format(pc).replace(/,00$/,'')+'%':'');
   const zx=r2(m.reduce((v,t)=>v+(t.k&&!t.zi?t.z:0),0));
   const mx=Math.max(1,...ORDER.map(k=>s[k]));
   const row=k=>`<li><span>${esc(lab(k))}</span><span class="amt num">${eur(s[k])}</span><span class="bar"><i style="width:${(s[k]/mx*100).toFixed(1)}%;background:var(--${T[k].g==='i'?'in':'out'})"></i></span></li>`;
-  $('tot').innerHTML='<li class="grp">Primio si</li>'+['B','C','D','G'].map(row).join('')+'<li class="grp">Dao si</li>'+['E','F'].map(row).join('')+(zx?`<li class="grp">Doplate koje ne ulaze u saldo</li><li><span>Ukupno doplaćeno</span><span class="amt num">${eur(zx)}</span></li>`:'');
+  $('tot').innerHTML='<li class="grp">'+(VIEW?'Dao si':'Primio si')+'</li>'+['B','C','D','G'].map(row).join('')+'<li class="grp">'+(VIEW?'Primio si':'Dao si')+'</li>'+['E','F'].map(row).join('')+(zx?`<li class="grp">Doplate koje ne ulaze u saldo</li><li><span>Ukupno doplaćeno</span><span class="amt num">${eur(zx)}</span></li>`:'');
   const names=[...new Set(m.map(t=>t.n).filter(Boolean))].slice(0,200);
   $('msugg').innerHTML=[...new Set(tx.map(t=>t.m).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
   $('sugg').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
@@ -297,11 +344,43 @@ function renderList(){
   for(const [k,arr] of g){
     const net=r2(arr.reduce((s,t)=>s+(T[t.t].g==='o'?t.a:-t.a),0));
     h+=`<div class="month">${MON[+k.slice(5)-1]} ${k.slice(0,4)}<span>saldo mjeseca ${net>0?'+':net<0?'−':''}${eur(Math.abs(net))}</span></div>`;
-    h+=arr.map(t=>{const o=T[t.t].g==='o';const dd=+t.d.slice(8);return `<button class="row" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||lab(t.t))}</span><span class="k" style="display:block">${esc(lab(t.t)+(t.m?': '+t.m:''))}${t.k?' · +'+esc(nf.format(t.k).replace(/,00$/,''))+'% ('+eur(t.z)+'), uplaćeno '+eur(t.b+t.z):''}${t.x?' · '+esc(t.x):''}</span></span><span class="amt ${o?'out':'in'}">${o?'−':'+'}${eur(t.a)}</span></button>`}).join('');
+    h+=arr.map(t=>{const o=(T[t.t].g==='o')!==!!VIEW;const dd=+t.d.slice(8);return `<button class="row" type="button" data-id="${esc(t.id)}"><span class="d num">${dd}<small>${MON[+t.d.slice(5,7)-1].slice(0,3)}</small></span><span><span class="t" style="display:block">${esc(t.n||lab(t.t))}</span><span class="k" style="display:block">${esc(lab(t.t)+(t.m?': '+t.m:''))}${t.k?' · +'+esc(nf.format(t.k).replace(/,00$/,''))+'% ('+eur(t.z)+'), uplaćeno '+eur(t.b+t.z):''}${t.x?' · '+esc(t.x):''}</span></span><span class="amt ${o?'out':'in'}">${o?'−':'+'}${eur(t.a)}</span></button>`}).join('');
   }
   $('list').innerHTML=h;
 }
-function render(){renderPeople();renderHero();renderFilt();renderList()}
+function balOf(pid){let v=0;for(const t of tx)if(t.p===pid)v+=T[t.t].g==='o'?t.a:-t.a;return r2(v)}
+let page='home';
+function route(){
+  const m=location.hash.match(/^#o-([a-z0-9-]+)$/);
+  if(VIEW||/[?&]s=/.test(location.search))page='person';
+  else if(m&&people.some(p=>p.id===m[1])){page='person';cur=m[1]}
+  else page='home';
+  const h=page==='home';
+  $('home').style.display=h?'':'none';$('detail').style.display=h?'none':'';
+  $('fab').style.display=h||VIEW?'none':'';
+  $('back').style.display=h||VIEW?'none':'';$('editP').style.display=h||VIEW?'none':'';
+  $('addP').style.display='none';
+  if(!VIEW)$('ttl').textContent=h?'Računica':personName(cur);
+}
+function renderHome(){
+  if(page!=='home')return;
+  const rows=people.map(p=>({p,b:balOf(p.id),n:tx.filter(t=>t.p===p.id).length}));
+  $('hsub').textContent=!txOk?'Učitavam podatke…':people.length?(people.length===1?'1 osoba':people.length+(people.length<5?' osobe':' osoba'))+' · dodirni ime za detalje':'Dodaj prvu osobu da počneš';
+  $('plist').innerHTML=rows.map(({p,b,n})=>{const st=b>0?esc(p.name)+' duguje tebi':b<0?'Ti duguješ '+esc(pf(p.id,'dat')):(n?'Izmireno':'Još nema unosa');return `<button class="pc" type="button" data-open="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span class="am ${b>0?'in':b<0?'out':''}">${b?eur(Math.abs(b)):'0,00 €'}</span><span class="ch" aria-hidden="true">›</span><span class="st">${st}</span></button>`}).join('');
+  const pos=rows.filter(r=>r.b>0),neg=rows.filter(r=>r.b<0);
+  const sp=r2(pos.reduce((v,r)=>v+r.b,0)),sn=r2(neg.reduce((v,r)=>v-r.b,0)),net=r2(sp-sn);
+  $('tNet').textContent=(net>0?'+':net<0?'−':'')+eur(Math.abs(net));
+  $('tSub').textContent=net>0?'Više duguju tebi · dodirni za detalje':net<0?'Više duguješ ti · dodirni za detalje':'Sve je izmireno · dodirni za detalje';
+  const li=arr=>arr.length?arr.map(r=>`<div><span>${esc(r.p.name)}</span><span>${eur(Math.abs(r.b))}</span></div>`).join(''):'<div class="none">Niko</div>';
+  $('tBody').innerHTML=`<div class="tg"><h3>Duguju tebi<span class="in">${eur(sp)}</span></h3>${li(pos)}</div><div class="tg"><h3>Ti duguješ<span class="out">${eur(sn)}</span></h3>${li(neg)}</div><div class="tg"><h3>Razlika<span>${(net>0?'+':net<0?'−':'')+eur(Math.abs(net))}</span></h3></div>`;
+}
+function render(){route();renderPeople();renderHome();if(page==='person'){renderHero();renderFilt();renderList()}}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){fromHome=true;location.hash='o-'+b.dataset.open}});
+let fromHome=false;
+$('back').addEventListener('click',()=>{if(fromHome){fromHome=false;history.back()}else location.hash=''});
+$('editP').addEventListener('click',()=>{const p=people.find(x=>x.id===cur);if(p)openP(p)});
+$('addP2').addEventListener('click',()=>openP(null));
 
 function toast(msg,undo){
   $('tmsg').textContent=msg;$('tbtn').style.display=undo?'':'none';$('toast').classList.add('on');
@@ -389,6 +468,8 @@ function openP(p){
   $('pn').value=p?p.name:'';const d=p?{dat:pf(p.id,'dat'),ins:pf(p.id,'ins'),acc:pf(p.id,'acc')}:{dat:'',ins:'',acc:''};
   for(const f of ['dat','ins','acc']){const el=$('p'+f);el.value=d[f];el.dataset.touched=p?'1':''}
   $('ppct').value=p&&Number(p.pct)>0?String(p.pct).replace('.',','):'';
+  $('shareW').style.display=p?'':'none';
+  $('mn').value=me.name||'';$('mdat').value=me.dat||'';$('mins').value=me.ins||'';shareUI(p);
   $('ovP').classList.add('on');if(!p)setTimeout(()=>$('pn').focus(),60);
 }
 async function addPerson(e){
@@ -397,14 +478,14 @@ async function addPerson(e){
   let id=editP?editP.id:null;
   if(!id){id=n.toLowerCase().replace(/đ/g,'dj').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'osoba';while(people.some(p=>p.id===id))id+='-2'}
   body.o=editP?(editP.o??0):people.length;
-  const pp=parseAmt($('ppct').value);body.pct=pp>0?pp:0;
-  try{await db.collection('people').doc(id).set(body);cur=id;ls.set('rc.p',id);$('ovP').classList.remove('on');toast(editP?'Sačuvano':'Dodato: '+n)}catch(err){toast('Čuvanje nije uspjelo')}
+  const pp=parseAmt($('ppct').value);body.pct=pp>0?pp:0;if(editP&&editP.share)body.share=editP.share;
+  try{const isNew=!editP;await db.collection('people').doc(id).set(body);cur=id;$('ovP').classList.remove('on');toast(editP?'Sačuvano':'Dodato: '+n);if(isNew)location.hash='o-'+id}catch(err){toast('Čuvanje nije uspjelo')}
 }
 
 $('people').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;if(b.dataset.p===cur){openP(people.find(p=>p.id===cur));return}cur=b.dataset.p;ls.set('rc.p',cur);render()});
 $('filt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;typeF=b.dataset.f;renderFilt();renderList()});
 $('q').addEventListener('input',e=>{q=e.target.value;renderList()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const t=tx.find(x=>x.id===b.dataset.id);if(t)openForm(t)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b||VIEW)return;const t=tx.find(x=>x.id===b.dataset.id);if(t)openForm(t)});
 $('types').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;selT=b.dataset.t;renderTypes()});
 $('fa').addEventListener('input',()=>{tenHint();pctHint()});
 $('fpct').addEventListener('input',pctHint);$('fzi').addEventListener('change',pctHint);$('fp').addEventListener('change',pctHint);
@@ -427,14 +508,44 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeForm();$('ovP'
 render();
 
 let unsubs=[];
+const shareLink=tok=>location.origin+location.pathname+'?s='+tok;
+function shareUI(p){const tok=p&&p.share;$('shareUrl').style.display=tok?'':'none';$('shareUrl').value=tok?shareLink(tok):'';$('shareMake').style.display=tok?'none':'';$('shareCopy').style.display=tok?'':'none';$('shareStop').style.display=tok?'':'none'}
+$('mn').addEventListener('input',()=>{const d=decl($('mn').value);if(!$('mdat').dataset.t)$('mdat').value=d.dat;if(!$('mins').dataset.t)$('mins').value=d.ins});
+for(const f of ['mdat','mins'])$(f).addEventListener('input',e=>{e.target.dataset.t='1'});
+async function saveMe(){const n=$('mn').value.trim();if(!n)return false;const d=decl(n);const b={name:n,dat:$('mdat').value.trim()||d.dat,ins:$('mins').value.trim()||d.ins};if(JSON.stringify(b)!==JSON.stringify({name:me.name,dat:me.dat,ins:me.ins})){await db.collection('meta').doc('profile').set(b);me=b}return true}
+$('shareMake').addEventListener('click',async()=>{
+  if(!editP||!db)return;
+  try{if(!await saveMe()){toast('Upiši svoje ime — tako će te osoba vidjeti');$('mn').focus();return}
+    const a=new Uint8Array(24);crypto.getRandomValues(a);const tok=Array.from(a,x=>'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x%56]).join('');
+    await db.shareSet(tok,{...shareData(editP),updated:Date.now()});
+    const {id,...body}=editP;body.share=tok;await db.collection('people').doc(id).set(body);editP={...editP,share:tok};shareUI(editP);toast('Link je spreman')}
+  catch(e){toast('Pravljenje linka nije uspjelo — provjeri Firestore pravila')}
+});
+$('shareCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);toast('Link kopiran — pošalji ga porukom')}catch(e){$('shareUrl').select();toast('Označi link i kopiraj ga')}});
+$('shareStop').addEventListener('click',async()=>{
+  if(!editP||!editP.share||!db)return;const tok=editP.share;
+  try{await db.shareDel(tok);const {id,share,...body}=editP;await db.collection('people').doc(id).set(body);editP={...body,id};delete lastShare[tok];shareUI(editP);toast('Dijeljenje prekinuto — stari link više ne radi')}catch(e){toast('Nije uspjelo')}
+});
+const lastShare={};let shareT=null;
+function shareData(p){return{owner:db.uid,ownerName:me.name||'',ownerDat:me.dat||'',ownerIns:me.ins||'',name:p.name,tx:tx.filter(t=>t.p===p.id).map(({id,p,c,...r})=>({id,c,...r}))}}
+function syncShares(){clearTimeout(shareT);shareT=setTimeout(async()=>{if(!db||!txOk||VIEW)return;for(const p of people){if(!p.share)continue;const d=shareData(p);const j=JSON.stringify(d);if(lastShare[p.share]===j)continue;try{await db.shareSet(p.share,{...d,updated:Date.now()});lastShare[p.share]=j}catch(e){}}},1500)}
+function startView(data){
+  const first=!VIEW;
+  if(!data){VIEW={ownerName:''};$('who').textContent='Link više ne važi';$('big').textContent='—';$('state').textContent='Vlasnik je prekinuo dijeljenje.';$('list').innerHTML='';people=[];tx=[];txOk=true;for(const id of ['fab','gear','addP','payBtn','people'])$(id).style.display='none';return}
+  VIEW=data;cur='v';people=[{id:'v',name:String(data.name||'')}];txOk=true;
+  tx=(Array.isArray(data.tx)?data.tx:[]).map(v=>({id:String(v.id||''),d:String(v.d||''),p:'v',t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||'')})).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
+  if(first){for(const id of ['fab','gear','addP','payBtn','people','cpy'])$(id).style.display='none';document.querySelector('.top h1').textContent='Računica · '+people[0].name;$('note').textContent='Samo za pregled. Unose vodi '+(data.ownerName||'vlasnik')+'.';document.querySelector('link[rel=manifest]')?.remove()}
+  render();
+}
 function startDb(shim){
   db=shim;txOk=false;tx=[];people=[];render();
   const timer=setTimeout(()=>{if(!txOk)toast('Baza se ne javlja — provjeri internet')},10000);
-  unsubs.push(db.collection('people').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.o??0)-(b.o??0));render()},()=>toast('Greška pri učitavanju osoba')));
+  unsubs.push(db.collection('meta').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='profile');me=d?{...d.data()}:{};syncShares()},()=>{}));
+  unsubs.push(db.collection('people').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.o??0)-(b.o??0));render();syncShares()},()=>toast('Greška pri učitavanju osoba')));
   unsubs.push(db.collection('tx').onSnapshot(s=>{
     tx=s.docs.map(d=>{const v=d.data();return{id:d.id,d:String(v.d||''),p:String(v.p||''),t:T[v.t]?v.t:'F',a:Number(v.a)||0,n:String(v.n||''),x:String(v.x||''),c:Number(v.c)||0,b:Number(v.b)||0,k:Number(v.k)||0,z:Number(v.z)||0,zi:!!v.zi,m:String(v.m||'')}}).filter(t=>/^\d{4}-\d\d-\d\d$/.test(t.d));
     txOk=true;clearTimeout(timer);
-    render();
+    render();syncShares();
   },()=>{clearTimeout(timer);txOk=true;toast('Greška pri učitavanju unosa');render()}));
 }
 function stopDb(){for(const u of unsubs)try{u()}catch(e){}unsubs=[];db=null;tx=[];people=[];txOk=false;render()}
@@ -447,7 +558,7 @@ $('closeS').addEventListener('click',()=>$('ovS').classList.remove('on'));
 $('ovS').addEventListener('click',e=>{if(e.target.id==='ovS')$('ovS').classList.remove('on')});
 $('impBtn').addEventListener('click',()=>{let d;try{d=JSON.parse($('impTxt').value)}catch(e){toast('To nije ispravan JSON');return}doImport(d)});
 $('bak').addEventListener('click',()=>{const data={people:people.map(p=>({...p})),tx:tx.map(t=>({...t}))};dlFile('racunica-kopija-'+today()+'.json',JSON.stringify(data),'application/json')});
-window.RC={startDb,stopDb,email:''};
+window.RC={startDb,stopDb,startView,email:''};
 }
 </script>
 <script type="module">
@@ -464,8 +575,16 @@ let cfg=null;try{cfg=JSON.parse(store.get(CFG_KEY)||'null')}catch(e){cfg=null}if
 $('resetCfg').addEventListener('click',()=>{store.del(CFG_KEY);location.reload()});
 $('manCfg').addEventListener('click',()=>{$('auth').classList.remove('on');$('setup').classList.add('on')});
 $('cfgSave').addEventListener('click',()=>{const c=parseCfg($('cfgTxt').value);if(!c){$('cfgErr').textContent='Ne prepoznajem podešavanja. Kopiraj cijeli firebaseConfig blok.';return}store.set(CFG_KEY,JSON.stringify(c));location.reload()});
-if(!cfg){$('setup').classList.add('on')}else{
+const shareTok=(new URLSearchParams(location.search).get('s')||'').replace(/[^A-Za-z0-9]/g,'');
+if(shareTok){
+  view(cfg,shareTok).catch(()=>window.RC.startView(null));
+}else if(!cfg){$('setup').classList.add('on')}else{
   boot(cfg).catch(e=>{console.error(e);$('auth').classList.add('on');$('aErr').textContent='Ne mogu da učitam Firebase. Provjeri internet ili podešavanja.'});
+}
+async function view(cfg,tok){
+  const [{initializeApp},F]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+  const fs=F.getFirestore(initializeApp(cfg));
+  F.onSnapshot(F.doc(fs,'shares',tok),s=>window.RC.startView(s.exists()?s.data():null),()=>window.RC.startView(null));
 }
 async function boot(cfg){
   const [{initializeApp},A,F]=await Promise.all([
@@ -492,6 +611,9 @@ async function boot(cfg){
         onSnapshot:(next,err)=>F.onSnapshot(col(c),{includeMetadataChanges:false},s=>next({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:{fromCache:s.metadata.fromCache,hasPendingWrites:s.metadata.hasPendingWrites}}),err),
         doc:id=>{const r=id?F.doc(col(c),id):F.doc(col(c));return{id:r.id,set:b=>F.setDoc(r,b),delete:()=>F.deleteDoc(r)}}
       }),
+      uid:u.uid,
+      shareSet:(tok,b)=>F.setDoc(F.doc(fs,'shares',tok),b),
+      shareDel:tok=>F.deleteDoc(F.doc(fs,'shares',tok)),
       importAll:async data=>{
         const items=[...data.people.map(p=>['people',p]),...data.tx.map(t=>['tx',t])].filter(([,v])=>v&&typeof v.id==='string'&&v.id);
         for(let i=0;i<items.length;i+=400){const b=F.writeBatch(fs);for(const [c,v] of items.slice(i,i+400)){const {id,...body}=v;b.set(F.doc(col(c),id),body)}await b.commit()}
